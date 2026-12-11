@@ -11,11 +11,25 @@ Each case is measured in three separate steps:
 """
 
 import math
+import os
 import platform
 import sys
 import time
 
 from cases import build_case, seed_for, select_cases
+from cases._version import resolve_version
+
+
+def _numba_version(numba):
+    """The numba version with git metadata restored when the string is stale.
+
+    ``pip install git+...`` wheels can carry a versioneer fallback base such
+    as ``0.54.0dev0+9358.g...``; recover the real series from the checkout so
+    version-gated cases are not skipped. See ``cases._version.resolve_version``.
+    """
+    source_dir = os.path.dirname(os.path.dirname(os.path.abspath(numba.__file__)))
+    return resolve_version(numba.__version__, source_dir)
+
 
 TARGET_NS = 50_000_000
 REPEATS = 5
@@ -73,7 +87,7 @@ def collect_sysinfo():
     return info
 
 
-def run_benchmarks():
+def run_benchmarks(numba_version=None):
     try:
         import llvmlite
         import numba
@@ -81,7 +95,8 @@ def run_benchmarks():
     except ImportError as exc:
         sys.exit(f"run requires numpy, numba, and scipy: {exc}")
 
-    runnable, skipped = select_cases(numba.__version__)
+    version = (numba_version or "").strip() or _numba_version(numba)
+    runnable, skipped = select_cases(version)
 
     rows = []
     for case in runnable:
@@ -123,6 +138,7 @@ def run_benchmarks():
         "python": platform.python_version(),
         "numpy": np.__version__,
         "numba": numba.__version__,
+        "numba_version": version,
         "llvmlite": llvmlite.__version__,
         "sysinfo": collect_sysinfo(),
     }

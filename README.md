@@ -98,6 +98,13 @@ interleave. `requires_numba` takes comma-separated clauses such as
 `">=0.55,<0.60"`; a skipped case is never built or imported. Case modules must
 be import-safe: keep numpy/numba imports inside the build body.
 
+Version gating uses the real release series, not the raw `numba.__version__`.
+A checkout built without its tag metadata makes versioneer emit a stale
+fallback base such as `0.54.0dev0+9358.g380b899bb`, which would wrongly skip
+everything gated on `>=0.67`. `bench.py run` recovers the series from git when
+the checkout is present; pass `--numba-version` (the CI does) to supply
+`git describe` output explicitly.
+
 Inputs are seeded from the case id (`blake2b`), so adding or reordering cases
 never changes another case's data. Point `NUMBA_BENCH_CASES` at extra files or
 directories (`:`-separated on POSIX, `;` on Windows) to add cases without

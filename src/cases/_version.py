@@ -4,6 +4,7 @@ Stdlib only: the registry and the tests must import without numpy or numba.
 """
 
 import re
+import subprocess
 
 _VERSION = re.compile(r"^\s*(\d+(?:\.\d+)*)")
 _CLAUSE = re.compile(r"^(==|!=|<=|>=|<|>)\s*(\d+(?:\.\d+)*)$")
@@ -68,3 +69,41 @@ def matches(spec, version):
     """Return whether *version* satisfies every clause in *spec*."""
     installed = parse_version(version)
     return all(_holds(op, installed, wanted) for op, wanted in parse_spec(spec))
+
+
+_POST_TAG = re.compile(r"^\d+(?:\.\d+)*(?:[a-z]+\d*)?\+(\d+)\.g([0-9a-f]{7,})")
+
+
+def git_revision(version):
+    """Return the commit hash of a ``<base>+N.g<hash>`` version, else ``None``."""
+    match = _POST_TAG.match(version)
+    return match.group(2) if match else None
+
+
+def resolve_version(version, source_dir):
+    """Return the true release version for *version* in *source_dir*.
+
+    A checkout built without its tag metadata makes versioneer emit
+    ``<fallback-base>+N.g<hash>`` (e.g. ``0.54.0dev0+9358.g380b899bb``); the
+    base then names a stale release series and version gates such as
+    ``>=0.67`` wrongly skip newer cases. When *source_dir* is a git checkout
+    containing *version*'s commit, ``git describe`` recovers the real series
+    (e.g. ``0.69.0dev1-207-g380b899bb``). Otherwise *version* is returned
+    unchanged.
+    """
+    revision = git_revision(version)
+    if revision is None:
+        return version
+    try:
+        described = subprocess.run(
+            ["git", "-C", str(source_dir), "describe", "--tags", "--match", "0.*", revision],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return version
+    described = re.sub(r"-\d+-g[0-9a-f]+(-dirty)?$", "", described)
+    return described if _VERSION.match(described) else version
+

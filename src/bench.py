@@ -48,7 +48,7 @@ def cmd_run(args):
 
     key = env_key(args.os_name, args.python_minor, args.numpy_minor)
     print(f"measuring {key}", file=sys.stderr)
-    rows, skipped, environment = run_benchmarks()
+    rows, skipped, environment = run_benchmarks(numba_version=args.numba_version)
 
     timestamp = utcnow()
     document = {
@@ -601,6 +601,7 @@ def cmd_summary(args):
 
 
 def cmd_cases(args):
+    from benchmark_utils import _numba_version
     from cases import iter_cases, select_cases
 
     cases = iter_cases()
@@ -609,7 +610,7 @@ def cmd_cases(args):
     except ImportError:
         status = {case.id: "unknown" for case in cases}
     else:
-        runnable, skipped = select_cases(numba.__version__)
+        runnable, skipped = select_cases(_numba_version(numba))
         status = {case.id: "ok" for case in runnable}
         status.update({skip["id"]: "skipped" for skip in skipped})
 
@@ -656,6 +657,12 @@ def main(argv=None):
         type=int,
         default=None,
         help="first-parent position of the commit in Numba history",
+    )
+    run.add_argument(
+        "--numba-version",
+        default=None,
+        help="override the numba version used for case gating; for builds whose "
+        "__version__ lost its git metadata (e.g. 0.54.0dev0+9358.g...)",
     )
     run.add_argument("--out", required=True)
     run.set_defaults(func=cmd_run)
