@@ -70,3 +70,133 @@ def nb_cumsum_flat(x):
 @njit
 def nb_cumsum_axis(x, axis):
     return np.cumsum(x, axis=axis)
+
+
+@njit
+def nb_ediff1d(x):
+    return np.ediff1d(x)
+
+
+@njit
+def nb_intersect1d(a, b):
+    return np.intersect1d(a, b)
+
+
+@njit
+def nb_union1d(a, b):
+    return np.union1d(a, b)
+
+
+@njit
+def nb_setdiff1d(a, b):
+    return np.setdiff1d(a, b)
+
+
+@njit
+def nb_setxor1d(a, b):
+    return np.setxor1d(a, b)
+
+
+@njit
+def nb_convolve(a, b):
+    return np.convolve(a, b)
+
+
+@njit
+def nb_round(x):
+    return np.round(x)
+
+
+@njit
+def nb_around(x):
+    return np.around(x, 2)
+
+
+@njit
+def nb_norm(x):
+    return np.linalg.norm(x)
+
+
+@njit
+def nb_nanmean(x):
+    return np.nanmean(x)
+
+
+@njit
+def nb_nansum(x):
+    return np.nansum(x)
+
+
+@njit
+def nb_sin(x):
+    return np.sin(x)
+
+
+@njit
+def nb_cumprod(x):
+    return np.cumprod(x)
+
+
+@njit
+def nb_min(x):
+    return np.min(x)
+
+
+@njit
+def nb_max(x):
+    return np.max(x)
+
+
+@njit
+def nb_datetime_add(a, b):
+    return a + b
+
+
+@njit
+def nb_timedelta_add(a):
+    return a + a
+
+
+@njit
+def nb_radians(x):
+    return np.radians(x)
+
+
+@njit
+def nb_degrees(x):
+    return np.degrees(x)
+
+
+@njit
+def nb_fabs(x):
+    return np.fabs(x)
+
+
+@njit
+def nb_histogram(x):
+    return np.histogram(x)
+
+
+@njit
+def nb_bincount(x):
+    return np.bincount(x)
+
+
+@njit
+def nb_any(x):
+    return np.any(x)
+
+
+@njit
+def nb_allclose(a, b):
+    return np.allclose(a, b)
+
+
+@njit
+def nb_trace(x):
+    return np.trace(x)
+
+
+@njit
+def nb_rot90(x):
+    return np.rot90(x)
