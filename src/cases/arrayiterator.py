@@ -13,6 +13,7 @@ Context: numba/numba#9679, #9819, #10625, #10657, #10850, #10866, #10898,
 from . import case
 
 N_PAIR = 1_000_000
+N_BIG = 10_000_000
 N_SIDE = 1_000
 N_CUBE = 64
 SUM_AXIS_SINCE = ">=0.67"
@@ -198,3 +199,70 @@ def cumsum_int64_axis1_3d(rng):
 
     x = rng.randint(0, 1000, (N_CUBE, N_CUBE, N_CUBE)).astype(np.int64)
     return np.cumsum, nb_cumsum_axis, (x, 1)
+
+
+def _ints(rng, shape, dtype):
+    import numpy as np
+    return rng.randint(1, 3, int(np.prod(shape))).astype(dtype).reshape(shape)
+
+
+def _sum_3d_f(rng, dtype, n):
+    import numpy as np
+    from ._kernels import nb_sum
+    side = round(n ** (1 / 3))
+    x = np.asfortranarray(_ints(rng, (side, side, side), dtype))
+    return np.sum, nb_sum, (x,)
+
+
+def _sum_2d_strided_last(rng, dtype, n):
+    import numpy as np
+    from ._kernels import nb_sum
+    x = _ints(rng, (N_SIDE, 2 * (n // N_SIDE)), dtype)[:, ::2]
+    return np.sum, nb_sum, (x,)
+
+
+def _sum_1d_strided(rng, dtype, n):
+    import numpy as np
+    from ._kernels import nb_sum
+    base = _ints(rng, (2 * n,), dtype)
+    return np.sum, nb_sum, (base[::2],)
+
+
+@case("sum/int8/3d_f/1e6")
+def sum_int8_3d_f_1e6(rng):
+    return _sum_3d_f(rng, "int8", N_PAIR)
+
+
+@case("sum/uint8/3d_f/1e7")
+def sum_uint8_3d_f_1e7(rng):
+    return _sum_3d_f(rng, "uint8", N_BIG)
+
+
+@case("sum/int32/3d_f/1e6")
+def sum_int32_3d_f_1e6(rng):
+    return _sum_3d_f(rng, "int32", N_PAIR)
+
+
+@case("sum/int16/3d_f/1e6")
+def sum_int16_3d_f_1e6(rng):
+    return _sum_3d_f(rng, "int16", N_PAIR)
+
+
+@case("sum/int64/3d_f/1e6")
+def sum_int64_3d_f_1e6(rng):
+    return _sum_3d_f(rng, "int64", N_PAIR)
+
+
+@case("sum/int8/2d_strided_last/1e7")
+def sum_int8_2d_strided_last_1e7(rng):
+    return _sum_2d_strided_last(rng, "int8", N_BIG)
+
+
+@case("sum/uint8/1d_strided/1e6")
+def sum_uint8_1d_strided_1e6(rng):
+    return _sum_1d_strided(rng, "uint8", N_PAIR)
+
+
+@case("sum/int8/1d_strided/1e6")
+def sum_int8_1d_strided_1e6(rng):
+    return _sum_1d_strided(rng, "int8", N_PAIR)
