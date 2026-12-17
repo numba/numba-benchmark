@@ -333,21 +333,23 @@ def comparison_markdown(documents, commit, heading_level=3):
     lines = []
     for key in keys:
         entry = document["measurements"][key]
+        cpu = entry.get("sysinfo", {}).get("CPU Name")
         baseline = None
         for previous in reversed(documents[:index]):
-            if key in previous["measurements"]:
+            candidate = previous["measurements"].get(key, {})
+            if cpu and candidate.get("sysinfo", {}).get("CPU Name") == cpu:
                 baseline = previous
                 break
 
         lines.append(f"{heading} {key}")
         if baseline is None:
-            lines.append("No earlier result for this environment.\n")
-            continue
-
-        lines.append(f"Baseline: `{baseline['commit'][:10]}`\n")
-        previous_cases = {
-            case["id"]: case for case in baseline["measurements"][key]["cases"]
-        }
+            lines.append("No earlier result for this environment on the same CPU.\n")
+            previous_cases = {}
+        else:
+            lines.append(f"Baseline: `{baseline['commit'][:10]}`\n")
+            previous_cases = {
+                case["id"]: case for case in baseline["measurements"][key]["cases"]
+            }
         lines.append("| Case | NumPy ms | Numba ms | Speedup | Numba change |")
         lines.append("|---|---:|---:|---:|---:|")
         for case in sorted(
@@ -355,7 +357,9 @@ def comparison_markdown(documents, commit, heading_level=3):
         ):
             case_id = case["id"]
             old = previous_cases.get(case_id)
-            change = percent_change(case["numba_ns"], old["numba_ns"]) if old else "new"
+            change = "new" if baseline is not None else "—"
+            if old:
+                change = percent_change(case["numba_ns"], old["numba_ns"])
             lines.append(
                 f"| {case_id} | {milliseconds(case['numpy_ns'])} | "
                 f"{milliseconds(case['numba_ns'])} | {case['speedup']:.2f}x | {change} |"
