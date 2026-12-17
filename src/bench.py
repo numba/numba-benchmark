@@ -333,15 +333,17 @@ def comparison_markdown(documents, commit, heading_level=3):
     lines = []
     for key in keys:
         entry = document["measurements"][key]
+        cpu = entry.get("sysinfo", {}).get("CPU Name")
         baseline = None
         for previous in reversed(documents[:index]):
-            if key in previous["measurements"]:
+            candidate = previous["measurements"].get(key, {})
+            if cpu and candidate.get("sysinfo", {}).get("CPU Name") == cpu:
                 baseline = previous
                 break
 
         lines.append(f"{heading} {key}")
         if baseline is None:
-            lines.append("No earlier result for this environment.\n")
+            lines.append("No earlier result for this environment on the same CPU.\n")
             continue
 
         lines.append(f"Baseline: `{baseline['commit'][:10]}`\n")
